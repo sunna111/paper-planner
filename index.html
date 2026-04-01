@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>논문 투고 플래너</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; }
+
+    .container { max-width: 780px; margin: 0 auto; padding: 2rem 1.25rem; }
+
+    .header { margin-bottom: 2rem; }
+    .header h1 { font-size: 22px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+    .header p { font-size: 13px; color: #888; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.75rem; }
+    .stat { background: #fff; border-radius: 12px; border: 1px solid #e8e8e4; padding: 14px; text-align: center; }
+    .stat-num { font-size: 24px; font-weight: 600; color: #1a1a1a; }
+    .stat-num.warn { color: #c07a00; }
+    .stat-num.danger { color: #c0392b; }
+    .stat-label { font-size: 12px; color: #999; margin-top: 3px; }
+
+    .add-form { background: #fff; border: 1px solid #e8e8e4; border-radius: 14px; padding: 1.5rem; margin-bottom: 1.75rem; }
+    .form-section-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 1.25rem; }
+    .form-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .form-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .form-full { margin-bottom: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 12px; color: #666; font-weight: 500; }
+    .form-group input, .form-group select {
+      height: 38px; border: 1px solid #ddd; border-radius: 8px;
+      padding: 0 12px; font-size: 14px; background: #fafafa; color: #1a1a1a;
+      font-family: inherit; transition: border-color 0.15s;
+    }
+    .form-group input:focus, .form-group select:focus { outline: none; border-color: #888; background: #fff; }
+    .btn-add {
+      width: 100%; height: 40px; background: #1a1a1a; color: #fff;
+      border: none; border-radius: 8px; font-size: 14px; font-weight: 600;
+      cursor: pointer; font-family: inherit; transition: opacity 0.15s;
+    }
+    .btn-add:hover { opacity: 0.82; }
+
+    .list-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 10px; }
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+    .filter-btn {
+      font-size: 12px; padding: 5px 13px; border: 1px solid #ddd;
+      border-radius: 20px; background: #fff; cursor: pointer;
+      color: #666; font-family: inherit; transition: all 0.12s;
+    }
+    .filter-btn:hover { border-color: #aaa; color: #333; }
+    .filter-btn.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+
+    .paper-card {
+      background: #fff; border: 1px solid #e8e8e4;
+      border-radius: 14px; padding: 1.1rem 1.25rem; margin-bottom: 10px;
+      border-left: 4px solid #ccc;
+    }
+    .paper-card.overdue { border-left-color: #c0392b; }
+    .paper-card.soon    { border-left-color: #c07a00; }
+    .paper-card.ok      { border-left-color: #2e8c5e; }
+
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+    .paper-title { font-size: 15px; font-weight: 600; color: #1a1a1a; flex: 1; margin-right: 10px; line-height: 1.4; }
+    .badge { font-size: 11px; padding: 3px 9px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; font-weight: 500; }
+    .badge.overdue { background: #fdecea; color: #a93226; }
+    .badge.soon    { background: #fff3cd; color: #856404; }
+    .badge.ok      { background: #e8f5ee; color: #1d6b41; }
+
+    .card-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+    .journal-name { font-size: 13px; color: #555; }
+    .tag { font-size: 11px; padding: 2px 9px; border-radius: 20px; font-weight: 500; }
+    .tag-kci    { background: #eaf1fb; color: #1a56a0; }
+    .tag-ssci   { background: #f0eeff; color: #4a3db5; }
+    .tag-scie   { background: #eaf5ee; color: #1d6b41; }
+    .tag-scopus { background: #fce8f3; color: #8b245e; }
+    .tag-other  { background: #f0f0ee; color: #666; }
+    .tag-field  { background: #f5f4f0; color: #555; }
+
+    .dates { display: flex; gap: 16px; font-size: 12px; color: #999; margin-bottom: 10px; }
+    .card-actions { display: flex; gap: 8px; }
+    .btn-link {
+      font-size: 12px; color: #333; background: none;
+      border: 1px solid #ddd; border-radius: 7px; padding: 4px 11px;
+      cursor: pointer; font-family: inherit; transition: background 0.12s;
+    }
+    .btn-link:hover { background: #f5f5f3; }
+    .btn-del {
+      font-size: 12px; color: #a93226; background: none;
+      border: 1px solid #ddd; border-radius: 7px; padding: 4px 11px;
+      cursor: pointer; font-family: inherit; margin-left: auto; transition: background 0.12s;
+    }
+    .btn-del:hover { background: #fdecea; }
+
+    .empty { text-align: center; padding: 2.5rem; color: #aaa; font-size: 14px; background: #fff; border-radius: 14px; border: 1px solid #e8e8e4; }
+    .loading { text-align: center; padding: 2.5rem; color: #aaa; font-size: 14px; }
+
+    @media (max-width: 560px) {
+      .form-grid2, .form-grid3 { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>논문 투고 플래너</h1>
+    <p>투고 예정 논문을 관리하고 마감일을 확인하세요</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-num" id="s-total">-</div><div class="stat-label">전체</div></div>
+    <div class="stat"><div class="stat-num warn" id="s-soon">-</div><div class="stat-label">마감 임박 (7일)</div></div>
+    <div class="stat"><div class="stat-num danger" id="s-over">-</div><div class="stat-label">마감 초과</div></div>
+  </div>
+
+  <div class="add-form">
+    <div class="form-section-title">새 논문 추가</div>
+    <div class="form-full form-group">
+      <label>논문 제목 *</label>
+      <input id="f-title" type="text" placeholder="논문 제목을 입력하세요">
+    </div>
+    <div class="form-grid2">
+      <div class="form-group">
+        <label>학술지명 *</label>
+        <input id="f-journal" type="text" placeholder="예: 한국정치학회보">
+      </div>
+      <div class="form-group">
+        <label>학술지 구분 *</label>
+        <select id="f-type">
+          <option value="">선택하세요</option>
+          <option value="KCI">KCI (등재지)</option>
+          <option value="KCI후보">KCI 후보등재지</option>
+          <option value="SSCI">SSCI</option>
+          <option value="SCIE">SCIE</option>
+          <option value="Scopus">Scopus</option>
+          <option value="기타">기타</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid3">
+      <div class="form-group">
+        <label>분야</label>
+        <select id="f-field">
+          <option value="">선택하세요</option>
+          <option value="행정학">행정학</option>
+          <option value="정치학">정치학</option>
+          <option value="경제학">경제학</option>
+          <option value="사회학">사회학</option>
+          <option value="법학">법학</option>
+          <option value="교육학">교육학</option>
+          <option value="심리학">심리학</option>
+          <option value="기타">기타</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>접수일자</label>
+        <input id="f-start" type="date">
+      </div>
+      <div class="form-group">
+        <label>마감일자 *</label>
+        <input id="f-end" type="date">
+      </div>
+    </div>
+    <div class="form-full form-group">
+      <label>학술지 홈페이지</label>
+      <input id="f-url" type="text" placeholder="https://...">
+    </div>
+    <button class="btn-add" onclick="addPaper()">추가하기</button>
+  </div>
+
+  <div class="list-title">투고 목록</div>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="setFilter('all', this)">전체</button>
+    <button class="filter-btn" onclick="setFilter('overdue', this)">마감 초과</button>
+    <button class="filter-btn" onclick="setFilter('soon', this)">마감 임박</button>
+    <button class="filter-btn" onclick="setFilter('ok', this)">여유 있음</button>
+    <button class="filter-btn" onclick="setFilter('KCI', this)">KCI</button>
+    <button class="filter-btn" onclick="setFilter('SSCI', this)">SSCI</button>
+    <button class="filter-btn" onclick="setFilter('SCIE', this)">SCIE</button>
+    <button class="filter-btn" onclick="setFilter('Scopus', this)">Scopus</button>
+  </div>
+  <div id="paper-list"><div class="loading">데이터 불러오는 중...</div></div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import {
+    getFirestore, collection, addDoc, getDocs, deleteDoc, doc, onSnapshot, query, orderBy
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDKawsD74z6I6ueq2bLtrnhocJNLkXlHMk",
+    authDomain: "paper-planner.firebaseapp.com",
+    projectId: "paper-planner",
+    storageBucket: "paper-planner.firebasestorage.app",
+    messagingSenderId: "115989876096",
+    appId: "1:115989876096:web:3f2d53828e94f7ce664565"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const papersCol = collection(db, "papers");
+
+  let allPapers = [];
+  let currentFilter = 'all';
+
+  function getStatus(endDate) {
+    if (!endDate) return 'ok';
+    const today = new Date(); today.setHours(0,0,0,0);
+    const end = new Date(endDate); end.setHours(0,0,0,0);
+    const diff = Math.floor((end - today) / 86400000);
+    if (diff < 0) return 'overdue';
+    if (diff <= 7) return 'soon';
+    return 'ok';
+  }
+
+  function getDaysText(endDate) {
+    if (!endDate) return '';
+    const today = new Date(); today.setHours(0,0,0,0);
+    const end = new Date(endDate); end.setHours(0,0,0,0);
+    const diff = Math.floor((end - today) / 86400000);
+    if (diff < 0) return Math.abs(diff) + '일 초과';
+    if (diff === 0) return '오늘 마감';
+    return 'D-' + diff;
+  }
+
+  function typeTagClass(t) {
+    if (t === 'KCI' || t === 'KCI후보') return 'tag-kci';
+    if (t === 'SSCI') return 'tag-ssci';
+    if (t === 'SCIE') return 'tag-scie';
+    if (t === 'Scopus') return 'tag-scopus';
+    return 'tag-other';
+  }
+
+  function render() {
+    const statusFilters = ['all','overdue','soon','ok'];
+    let filtered = allPapers;
+    if (statusFilters.includes(currentFilter)) {
+      if (currentFilter !== 'all') filtered = allPapers.filter(p => getStatus(p.end) === currentFilter);
+    } else {
+      filtered = allPapers.filter(p => p.type === currentFilter);
+    }
+
+    filtered = [...filtered].sort((a, b) => {
+      if (!a.end) return 1; if (!b.end) return -1;
+      return new Date(a.end) - new Date(b.end);
+    });
+
+    document.getElementById('s-total').textContent = allPapers.length;
+    document.getElementById('s-soon').textContent = allPapers.filter(p => getStatus(p.end) === 'soon').length;
+    document.getElementById('s-over').textContent = allPapers.filter(p => getStatus(p.end) === 'overdue').length;
+
+    const list = document.getElementById('paper-list');
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="empty">등록된 논문이 없습니다</div>';
+      return;
+    }
+
+    const badgeLabel = { overdue: '마감 초과', soon: '마감 임박', ok: '여유 있음' };
+
+    list.innerHTML = filtered.map(p => {
+      const st = getStatus(p.end);
+      const days = getDaysText(p.end);
+      const startFmt = p.start ? p.start.replaceAll('-', '.') : '미입력';
+      const endFmt = p.end ? p.end.replaceAll('-', '.') : '미입력';
+      const typeTag = p.type ? `<span class="tag ${typeTagClass(p.type)}">${p.type}</span>` : '';
+      const fieldTag = p.field ? `<span class="tag tag-field">${p.field}</span>` : '';
+      const safeUrl = p.url ? (p.url.startsWith('http') ? p.url : 'https://' + p.url) : '';
+      const linkBtn = safeUrl ? `<button class="btn-link" onclick="window.open('${safeUrl}','_blank')">홈페이지 열기</button>` : '';
+      return `<div class="paper-card ${st}">
+        <div class="card-top">
+          <div class="paper-title">${p.title}</div>
+          <span class="badge ${st}">${days ? days + ' · ' : ''}${badgeLabel[st]}</span>
+        </div>
+        <div class="card-meta">
+          <span class="journal-name">${p.journal}</span>
+          ${typeTag}${fieldTag}
+        </div>
+        <div class="dates">
+          <span>접수일: ${startFmt}</span>
+          <span>마감일: ${endFmt}</span>
+        </div>
+        <div class="card-actions">
+          ${linkBtn}
+          <button class="btn-del" onclick="deletePaper('${p.id}')">삭제</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // 실시간으로 Firestore 데이터 감지
+  onSnapshot(papersCol, (snapshot) => {
+    allPapers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    render();
+  });
+
+  // 전역 함수로 등록
+  window.addPaper = async function() {
+    const title = document.getElementById('f-title').value.trim();
+    const journal = document.getElementById('f-journal').value.trim();
+    const type = document.getElementById('f-type').value;
+    const field = document.getElementById('f-field').value;
+    const url = document.getElementById('f-url').value.trim();
+    const start = document.getElementById('f-start').value;
+    const end = document.getElementById('f-end').value;
+    if (!title || !journal || !end) { alert('논문 제목, 학술지명, 마감일자는 필수입니다.'); return; }
+    const btn = document.querySelector('.btn-add');
+    btn.textContent = '저장 중...'; btn.disabled = true;
+    try {
+      await addDoc(papersCol, { title, journal, type, field, url, start, end, createdAt: Date.now() });
+      ['f-title','f-journal','f-url','f-start','f-end'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f-type').value = '';
+      document.getElementById('f-field').value = '';
+    } catch(e) { alert('저장 중 오류가 발생했습니다: ' + e.message); }
+    btn.textContent = '추가하기'; btn.disabled = false;
+  };
+
+  window.deletePaper = async function(id) {
+    if (!confirm('삭제하시겠습니까?')) return;
+    try {
+      await deleteDoc(doc(db, "papers", id));
+    } catch(e) { alert('삭제 중 오류가 발생했습니다.'); }
+  };
+
+  window.setFilter = function(f, btn) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  };
+</script>
+</body>
+</html>
